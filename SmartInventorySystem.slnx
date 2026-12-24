@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="SmartInventory.Database\SmartInventory.Database.csproj" />
+  <Project Path="SmartInventory.Domain\SmartInventory.Domain.csproj" />
+  <Project Path="SmartInventory.Web\SmartInventory.Web.csproj" />
+</Solution>

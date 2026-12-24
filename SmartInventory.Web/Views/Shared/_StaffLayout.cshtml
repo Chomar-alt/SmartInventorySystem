@@ -1,0 +1,176 @@
+@using SmartInventory.Web.Helpers
+@{
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var bizName = User.FindFirst("BusinessName")?.Value ?? "Smart Inventory";
+    var branchName = User.FindFirst("BranchName")?.Value ?? "Branch";
+    var userName = User.Identity?.Name ?? "Staff";
+    var isMm = UiLang.IsMyanmar(Context.Request);
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    string T(string en, string mm) => isMm ? mm : en;
+}
+<!DOCTYPE html>
+<html lang="@(isMm ? "my" : "en")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Smart Inventory</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'" />
+</head>
+<body class="theme-staff">
+    <!-- Mobile Top Navbar -->
+    <nav class="navbar navbar-dark mobile-navbar-staff d-lg-none px-3 py-2 shadow-sm no-print">
+        <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-outline-light btn-sm border-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#staffMobileNav">
+                <i class="bi bi-list fs-4"></i>
+            </button>
+            <span class="navbar-brand mb-0 fs-6 fw-bold">@branchName</span>
+        </div>
+        <a asp-area="Staff" asp-controller="Scanner" asp-action="Index" class="btn btn-primary btn-sm fw-semibold"><i class="bi bi-upc-scan"></i></a>
+    </nav>
+
+    <div class="d-flex">
+        <!-- Desktop Sidebar (Unified Dark Slate + Blue matching Admin UI) -->
+        <aside class="desktop-sidebar sidebar-staff d-none d-lg-flex flex-column p-3 text-white flex-shrink-0 no-print">
+            <div class="mb-3 px-1 pt-1">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <i class="bi bi-box-seam-fill fs-5 text-primary"></i>
+                    <span class="fw-bold fs-6 text-white text-truncate">Smart Inventory</span>
+                </div>
+                <div class="small fw-semibold text-truncate" style="color:#38bdf8;font-size:0.8rem;">@branchName</div>
+                <div class="text-truncate" style="color:#94a3b8;font-size:0.74rem;">@bizName</div>
+            </div>
+
+            <div class="sidebar-section-label">@T("STAFF OPERATIONS", "ဝန်ထမ်း လုပ်ငန်းစဉ်")</div>
+            <nav class="nav flex-column sidebar-nav flex-grow-1">
+                <a class="nav-link @(ctrl=="Dashboard"?"active":"")" asp-area="Staff" asp-controller="Dashboard" asp-action="Index">
+                    <i class="bi bi-speedometer2"></i>@T("Branch Dashboard", "ဆိုင်ခွဲ ဒက်ရှ်ဘုတ်")
+                </a>
+                <a class="nav-link @(ctrl=="Inventory"?"active":"")" asp-area="Staff" asp-controller="Inventory" asp-action="Index">
+                    <i class="bi bi-boxes"></i>@T("Branch Inventory", "ဆိုင်ခွဲ ပစ္စည်းစာရင်း")
+                </a>
+                <a class="nav-link @(ctrl=="Scanner"?"active":"")" asp-area="Staff" asp-controller="Scanner" asp-action="Index">
+                    <i class="bi bi-upc-scan"></i>@T("QR / Barcode Scanner", "QR / ဘားကုဒ် စကန်ဖတ်ရန်")
+                </a>
+                <a class="nav-link @(ctrl=="StockIn"?"active":"")" asp-area="Staff" asp-controller="StockIn" asp-action="Index">
+                    <i class="bi bi-box-arrow-in-down"></i>@T("Stock-In Receiving", "ပစ္စည်းအဝင် သွင်းရန်")
+                </a>
+                <a class="nav-link @(ctrl=="StockOut"?"active":"")" asp-area="Staff" asp-controller="StockOut" asp-action="Index">
+                    <i class="bi bi-box-arrow-up"></i>@T("Unified Stock-Out", "ပစ္စည်းအထွက် နုတ်ရန်")
+                </a>
+                <a class="nav-link @(ctrl=="Adjustment"?"active":"")" asp-area="Staff" asp-controller="Adjustment" asp-action="Index">
+                    <i class="bi bi-exclamation-triangle"></i>@T("Damage / Write-Off", "ပျက်စီး / စာရင်းညှိရန်")
+                </a>
+                <a class="nav-link @(ctrl=="CrossBranch"?"active":"")" asp-area="Staff" asp-controller="CrossBranch" asp-action="Index">
+                    <i class="bi bi-diagram-3"></i>@T("Cross-Branch & Log", "ဆိုင်ခွဲနှိုင်းယှဉ် နှင့် မှတ်တမ်း")
+                </a>
+                <a class="nav-link @(ctrl=="Profile"?"active":"")" asp-area="Staff" asp-controller="Profile" asp-action="Index">
+                    <i class="bi bi-person-circle"></i>@T("My Profile", "ကျွန်ုပ်၏ ပရိုဖိုင်")
+                </a>
+            </nav>
+
+            <!-- Footer matching Admin UI: Lang Switcher + User + Sign Out -->
+            <div class="pt-3 mt-3 border-top border-secondary border-opacity-25">
+                <div class="d-flex justify-content-between align-items-center mb-2 px-1">
+                    <span class="small" style="color:#94a3b8;"><i class="bi bi-globe2 me-1"></i>Lang</span>
+                    <div class="lang-toggle-group">
+                        <form asp-area="" asp-controller="Home" asp-action="SetLanguage" method="post" class="d-inline">
+                            <input type="hidden" name="lang" value="en" />
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                            <button type="submit" class="lang-toggle-btn @(!isMm ? "active" : "")">EN</button>
+                        </form>
+                        <form asp-area="" asp-controller="Home" asp-action="SetLanguage" method="post" class="d-inline">
+                            <input type="hidden" name="lang" value="mm" />
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                            <button type="submit" class="lang-toggle-btn @(isMm ? "active" : "")">မြန်မာ</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 mb-2 px-1 small" style="color:#cbd5e1;">
+                    <i class="bi bi-person"></i>
+                    <span class="text-truncate">@userName</span>
+                </div>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-signout-dark btn-sm w-100 fw-semibold">
+                        <i class="bi bi-box-arrow-left me-1"></i>@T("Sign Out", "ထွက်မည်")
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Mobile Offcanvas -->
+        <div class="offcanvas offcanvas-start sidebar-staff text-white no-print" style="width:270px;" tabindex="-1" id="staffMobileNav">
+            <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
+                <div>
+                    <div class="fw-bold"><i class="bi bi-box-seam-fill text-primary me-1"></i>Smart Inventory</div>
+                    <small style="color:#38bdf8;">@branchName</small>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column">
+                <nav class="nav flex-column sidebar-nav flex-grow-1">
+                    <a class="nav-link @(ctrl=="Dashboard"?"active":"")" asp-area="Staff" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-speedometer2"></i>@T("Branch Dashboard", "ဆိုင်ခွဲ ဒက်ရှ်ဘုတ်")</a>
+                    <a class="nav-link @(ctrl=="Inventory"?"active":"")" asp-area="Staff" asp-controller="Inventory" asp-action="Index"><i class="bi bi-boxes"></i>@T("Branch Inventory", "ဆိုင်ခွဲ ပစ္စည်းစာရင်း")</a>
+                    <a class="nav-link @(ctrl=="Scanner"?"active":"")" asp-area="Staff" asp-controller="Scanner" asp-action="Index"><i class="bi bi-upc-scan"></i>@T("QR / Barcode Scanner", "QR / ဘားကုဒ် စကန်ဖတ်ရန်")</a>
+                    <a class="nav-link @(ctrl=="StockIn"?"active":"")" asp-area="Staff" asp-controller="StockIn" asp-action="Index"><i class="bi bi-box-arrow-in-down"></i>@T("Stock-In Receiving", "ပစ္စည်းအဝင် သွင်းရန်")</a>
+                    <a class="nav-link @(ctrl=="StockOut"?"active":"")" asp-area="Staff" asp-controller="StockOut" asp-action="Index"><i class="bi bi-box-arrow-up"></i>@T("Unified Stock-Out", "ပစ္စည်းအထွက် နုတ်ရန်")</a>
+                    <a class="nav-link @(ctrl=="Adjustment"?"active":"")" asp-area="Staff" asp-controller="Adjustment" asp-action="Index"><i class="bi bi-exclamation-triangle"></i>@T("Damage / Write-Off", "ပျက်စီး / စာရင်းညှိရန်")</a>
+                    <a class="nav-link @(ctrl=="CrossBranch"?"active":"")" asp-area="Staff" asp-controller="CrossBranch" asp-action="Index"><i class="bi bi-diagram-3"></i>@T("Cross-Branch & Log", "ဆိုင်ခွဲနှိုင်းယှဉ် နှင့် မှတ်တမ်း")</a>
+                    <a class="nav-link @(ctrl=="Profile"?"active":"")" asp-area="Staff" asp-controller="Profile" asp-action="Index"><i class="bi bi-person-circle"></i>@T("My Profile", "ကျွန်ုပ်၏ ပရိုဖိုင်")</a>
+                </nav>
+                <div class="pt-3 mt-3 border-top border-secondary border-opacity-25">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small" style="color:#94a3b8;"><i class="bi bi-globe2 me-1"></i>Lang</span>
+                        <div class="lang-toggle-group">
+                            <form asp-area="" asp-controller="Home" asp-action="SetLanguage" method="post" class="d-inline">
+                                <input type="hidden" name="lang" value="en" />
+                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                <button type="submit" class="lang-toggle-btn @(!isMm ? "active" : "")">EN</button>
+                            </form>
+                            <form asp-area="" asp-controller="Home" asp-action="SetLanguage" method="post" class="d-inline">
+                                <input type="hidden" name="lang" value="mm" />
+                                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                <button type="submit" class="lang-toggle-btn @(isMm ? "active" : "")">မြန်မာ</button>
+                            </form>
+                        </div>
+                    </div>
+                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-signout-dark btn-sm w-100 fw-semibold">
+                            <i class="bi bi-box-arrow-left me-1"></i>@T("Sign Out", "ထွက်မည်")
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Column -->
+        <div class="flex-grow-1 d-flex flex-column" style="min-width:0;">
+            <main class="p-3 p-md-4 flex-grow-1">
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2 no-print">
+                        <i class="bi bi-check-circle-fill fs-5"></i>
+                        <div>@TempData["Success"]</div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2 no-print">
+                        <i class="bi bi-exclamation-octagon-fill fs-5"></i>
+                        <div>@TempData["Error"]</div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/bootstrap/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

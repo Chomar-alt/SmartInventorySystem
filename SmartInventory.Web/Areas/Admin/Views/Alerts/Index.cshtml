@@ -1,0 +1,106 @@
+@model List<GlobalAlertItemDto>
+@{
+    ViewData["Title"] = "Global Alert Center";
+    var locations = ViewBag.Locations as List<TblLocation> ?? new();
+}
+
+<h4 class="fw-bold mb-3"><i class="bi bi-bell text-danger me-2"></i>Global Low-Stock Alert Center</h4>
+
+<form method="get" class="card border-0 shadow-sm mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-6 col-md-4">
+            <label class="form-label small text-muted">Branch</label>
+            <select name="locationId" class="form-select">
+                <option value="">All Branches</option>
+                @foreach (var l in locations)
+                {
+                    <option value="@l.Id" selected="@(ViewBag.LocationId != null && (int)ViewBag.LocationId == l.Id)">@l.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-4">
+            <label class="form-label small text-muted">Status</label>
+            <select name="status" class="form-select">
+                <option value="">All Status</option>
+                <option value="Active" selected="@((string?)ViewBag.Status == "Active")">Active</option>
+                <option value="Acknowledged" selected="@((string?)ViewBag.Status == "Acknowledged")">Acknowledged</option>
+                <option value="Resolved" selected="@((string?)ViewBag.Status == "Resolved")">Resolved</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-2 d-grid">
+            <button type="submit" class="btn btn-dark">Filter</button>
+        </div>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Branch &amp; Product</th>
+                    <th class="text-center">Current / Min</th>
+                    <th>Other Branches (View Only)</th>
+                    <th>Delivery</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-4">No alerts match your filters.</td></tr>
+                }
+                @foreach (var a in Model)
+                {
+                    var badge = a.Status == "Active" ? "bg-danger" : a.Status == "Acknowledged" ? "bg-warning text-dark" : "bg-success";
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@a.ProductName <code class="small">@a.Sku</code></div>
+                            <small class="text-muted">@a.LocationName • @a.CreatedAt.ToString("dd MMM HH:mm") UTC</small>
+                        </td>
+                        <td class="text-center fw-bold">@a.CurrentStock / @a.ThresholdAtAlert</td>
+                        <td class="small">
+                            @if (!a.OtherBranches.Any())
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                            @foreach (var ob in a.OtherBranches)
+                            {
+                                <span class="badge bg-light text-dark border me-1">@ob.LocationName: <strong>@ob.CurrentStock</strong></span>
+                            }
+                        </td>
+                        <td class="small">
+                            <span class="badge @(a.TelegramSent ? "bg-primary" : "bg-secondary")">TG: @(a.TelegramSent ? "Sent" : "No")</span>
+                            <span class="badge @(a.EmailSent ? "bg-info text-dark" : "bg-secondary")">Mail: @(a.EmailSent ? "Sent" : "No")</span>
+                        </td>
+                        <td><span class="badge @badge">@a.Status</span></td>
+                        <td class="text-end text-nowrap">
+                            @if (a.Status != "Resolved")
+                            {
+                                <form asp-action="QuickRestock" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="locationId" value="@a.LocationId" />
+                                    <input type="hidden" name="productId" value="@a.ProductId" />
+                                    <input type="hidden" name="quantity" value="@Math.Max(10, a.ThresholdAtAlert * 2)" />
+                                    <button type="submit" class="btn btn-success btn-sm">+ Restock</button>
+                                </form>
+                                <form asp-action="SetStatus" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@a.AlertId" />
+                                    <input type="hidden" name="status" value="@(a.Status == "Active" ? "Acknowledged" : "Resolved")" />
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">@(a.Status == "Active" ? "Ack" : "Resolve")</button>
+                                </form>
+                                <form asp-action="RetryNotify" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@a.AlertId" />
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm" title="Retry Telegram & Email"><i class="bi bi-arrow-repeat"></i></button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

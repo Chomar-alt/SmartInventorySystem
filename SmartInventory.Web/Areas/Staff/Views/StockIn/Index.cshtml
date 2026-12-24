@@ -1,0 +1,45 @@
+@model StockOperationRequest
+@{
+    var T = (string en, string mm) => UiLang.T(Context.Request, en, mm);
+    ViewData["Title"] = T("Stock-In Receiving", "ပစ္စည်းအဝင် သွင်းရန်");
+    var products = ViewBag.Products as List<BranchInventoryItemDto> ?? new();
+}
+
+<h4 class="fw-bold mb-3"><i class="bi bi-box-arrow-in-down text-success me-2"></i>@T("Stock-In Receiving", "ပစ္စည်းအဝင် လက်ခံသွင်းရန်")</h4>
+
+<div class="card border-0 shadow-sm" style="max-width:650px;">
+    <div class="card-body">
+        <form method="post">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label class="form-label fw-semibold">@T("Product *", "ပစ္စည်း *")</label>
+                <select asp-for="ProductId" class="form-select" required>
+                    <option value="">@T("-- Select Product --", "-- ပစ္စည်းရွေးပါ --")</option>
+                    @foreach (var p in products)
+                    {
+                        <option value="@p.ProductId">@p.ProductName (@p.Sku) — @T("Current:", "လက်ကျန်-") @p.CurrentStock @p.UnitShortName</option>
+                    }
+                </select>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-12 col-sm-6">
+                    <label class="form-label fw-semibold">@T("Receiving Reason *", "အဝင်အကြောင်းအရင်း *")</label>
+                    <select asp-for="Reason" class="form-select" required>
+                        <option value="Purchase">@T("Purchase (Supplier Delivery)", "အဝယ် (ပေးသွင်းသူထံမှ)")</option>
+                        <option value="TransferIn">@T("Transfer In (From Another Branch)", "အဝင်လွှဲ (အခြားဆိုင်ခွဲမှ)")</option>
+                        <option value="Return">@T("Return (Customer / Internal Return)", "ပြန်ဝင် (ဝယ်သူ / ဆိုင်တွင်းပြန်အပ်)")</option>
+                    </select>
+                </div>
+                <div class="col-12 col-sm-6">
+                    <label class="form-label fw-semibold">@T("Quantity to Add *", "ထည့်မည့်အရေအတွက် *")</label>
+                    <input asp-for="Quantity" type="number" min="1" class="form-control" required />
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">@T("Notes (Optional)", "မှတ်ချက် (မထည့်လည်းရ)")</label>
+                <textarea asp-for="Notes" rows="2" class="form-control" placeholder="@T("e.g. Supplier invoice #102 or Transfer from Branch B", "ဥပမာ ဘောက်ချာနံပါတ် သို့မဟုတ် အခြားဆိုင်ခွဲမှ လွှဲပို့")"></textarea>
+            </div>
+            <button type="submit" class="btn btn-success"><i class="bi bi-check-circle me-1"></i>@T("Confirm Stock-In", "အဝင်အတည်ပြုမည်")</button>
+        </form>
+    </div>
+</div>

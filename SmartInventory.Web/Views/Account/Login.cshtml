@@ -1,0 +1,140 @@
+@model LoginRequest
+@{
+    Layout = null;
+    var isStaff = string.Equals(Model.ExpectedRole, "Staff", StringComparison.OrdinalIgnoreCase);
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(isStaff ? "Staff" : "Admin") Login - Smart Inventory</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" media="print" onload="this.media='all'" />
+    <style>
+        body {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 50%, #ccfbf1 100%);
+            display: flex;
+            align-items: center;
+        }
+        .auth-shell { max-width: 920px; width: 100%; border-radius: 1.25rem; overflow: hidden; box-shadow: 0 20px 50px rgba(79, 70, 229, 0.14); border: 1px solid rgba(255,255,255,0.8); }
+        .auth-hero-admin { background: linear-gradient(155deg, #3730a3 0%, #4f46e5 60%, #818cf8 100%); }
+        .auth-hero-staff { background: linear-gradient(155deg, #0f766e 0%, #0d9488 60%, #2dd4bf 100%); }
+        .feature-pill { background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.25); border-radius: 0.75rem; padding: 0.65rem 0.9rem; font-size: 0.85rem; }
+        .role-switcher { background: #f1f5f9; border-radius: 0.75rem; padding: 0.3rem; }
+        .role-tab { border-radius: 0.55rem; font-weight: 600; font-size: 0.9rem; padding: 0.55rem; text-align: center; text-decoration: none; transition: all 0.15s ease; }
+        .role-tab-admin-active { background: #4f46e5; color: #fff !important; box-shadow: 0 3px 10px rgba(79,70,229,0.28); }
+        .role-tab-staff-active { background: #0d9488; color: #fff !important; box-shadow: 0 3px 10px rgba(13,148,136,0.28); }
+        .role-tab-inactive { color: #475569; }
+        .role-tab-inactive:hover { color: #0f172a; background: rgba(255,255,255,0.6); }
+    </style>
+</head>
+<body class="p-3">
+    <div class="container d-flex justify-content-center">
+        <div class="row g-0 bg-white auth-shell">
+            <!-- Left Feature Panel -->
+            <div class="col-lg-5 d-none d-lg-flex flex-column justify-content-between p-4 p-xl-5 text-white @(isStaff ? "auth-hero-staff" : "auth-hero-admin")">
+                <div>
+                    <div class="d-flex align-items-center gap-2 mb-4">
+                        <div class="brand-badge"><i class="bi bi-box-seam-fill fs-5"></i></div>
+                        <span class="fw-bold fs-5">Smart Inventory</span>
+                    </div>
+                    @if (isStaff)
+                    {
+                        <span class="badge bg-white text-success mb-3">Staff Operations Portal</span>
+                        <h3 class="fw-bold lh-sm mb-3">Fast Daily Stock Control at Your Branch</h3>
+                        <p class="small text-white-50 mb-4">Scan barcodes, record Stock-In/Out, write off damages, and inspect cross-branch stock levels in real time.</p>
+                        <div class="d-grid gap-2">
+                            <div class="feature-pill"><i class="bi bi-upc-scan me-2"></i>Camera &amp; USB Barcode Scanner</div>
+                            <div class="feature-pill"><i class="bi bi-diagram-3-fill me-2"></i>Real-Time Cross-Branch Stock View</div>
+                            <div class="feature-pill"><i class="bi bi-bell-fill me-2"></i>Instant Low-Stock Alert Trigger</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="badge bg-white text-primary mb-3">Admin Management Portal</span>
+                        <h3 class="fw-bold lh-sm mb-3">Centralized Control Across All Branches</h3>
+                        <p class="small text-white-50 mb-4">Manage branches, staff roles, product catalog, barcode print sheets, global alerts, and stockout forecasts.</p>
+                        <div class="d-grid gap-2">
+                            <div class="feature-pill"><i class="bi bi-shield-check me-2"></i>Multi-Branch &amp; RBAC Staff Control</div>
+                            <div class="feature-pill"><i class="bi bi-bell-fill me-2"></i>Telegram &amp; Email Automated Alerts</div>
+                            <div class="feature-pill"><i class="bi bi-graph-up-arrow me-2"></i>Smart Days-Until-Stockout Analytics</div>
+                        </div>
+                    }
+                </div>
+                <div class="small text-white-50">Smart Inventory &amp; Stock Management System</div>
+            </div>
+
+            <!-- Right Login Form -->
+            <div class="col-12 col-lg-7 p-4 p-md-5">
+                <!-- Role Switcher Tabs (Admin vs Staff) -->
+                <div class="role-switcher row g-1 mb-4">
+                    <div class="col-6">
+                        <a asp-controller="Account" asp-action="Login" asp-route-role="Admin"
+                           class="d-block role-tab @(!isStaff ? "role-tab-admin-active" : "role-tab-inactive")">
+                            <i class="bi bi-shield-check me-1"></i>Admin Login
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a asp-controller="Account" asp-action="Login" asp-route-role="Staff"
+                           class="d-block role-tab @(isStaff ? "role-tab-staff-active" : "role-tab-inactive")">
+                            <i class="bi bi-person-badge me-1"></i>Staff Login
+                        </a>
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <h4 class="fw-bold mb-1">@(isStaff ? "Staff Portal Sign In" : "Admin Portal Sign In")</h4>
+                    <p class="text-muted small mb-0">
+                        @(isStaff ? "Sign in with your branch staff account created by your Admin." : "Sign in with your business owner / administrator account.")
+                    </p>
+                </div>
+
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger py-2 small d-flex align-items-center gap-2">
+                        <i class="bi bi-exclamation-circle-fill"></i><span>@ViewBag.Error</span>
+                    </div>
+                }
+
+                <form method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="ExpectedRole" />
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small">Email Address</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-envelope text-muted"></i></span>
+                            <input asp-for="Email" type="email" class="form-control" placeholder="@(isStaff ? "staff@company.com" : "admin@company.com")" required autofocus />
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold small">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="bi bi-lock text-muted"></i></span>
+                            <input asp-for="Password" type="password" class="form-control" placeholder="Enter your password" required />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn @(isStaff ? "btn-teal" : "btn-primary") w-100 fw-semibold py-2">
+                        <i class="bi bi-box-arrow-in-right me-1"></i>Sign In as @(isStaff ? "Staff" : "Admin")
+                    </button>
+                </form>
+
+                @if (!isStaff)
+                {
+                    <div class="text-center small mt-4">
+                        New business? <a asp-controller="Account" asp-action="Register" class="fw-semibold text-decoration-none">Register Admin Workspace &rarr;</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center small text-muted mt-4">
+                        Need a Staff account? Ask your Business Admin to create one under <strong>Staff Users</strong>.
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</body>
+</html>

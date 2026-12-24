@@ -1,0 +1,89 @@
+@model List<BranchInventoryItemDto>
+@{
+    var T = (string en, string mm) => UiLang.T(Context.Request, en, mm);
+    ViewData["Title"] = T("Branch Inventory", "ဆိုင်ခွဲ ပစ္စည်းစာရင်း");
+    var categories = ViewBag.Categories as List<TblCategory> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="bi bi-boxes me-2 text-primary"></i>@T("Branch Inventory Lookup", "ဆိုင်ခွဲ ပစ္စည်းစာရင်း ရှာဖွေရန်")</h4>
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+        <a asp-controller="StockIn" asp-action="Index" class="btn btn-success btn-sm">+ @T("Stock-In", "အဝင်သွင်းမည်")</a>
+        <a asp-controller="StockOut" asp-action="Index" class="btn btn-primary btn-sm">- @T("Stock-Out", "အထွက်နုတ်မည်")</a>
+    </div>
+</div>
+
+<form method="get" class="card border-0 shadow-sm mb-3">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+            <label class="form-label small text-muted">@T("Search Name / SKU / Barcode", "ပစ္စည်းအမည်၊ SKU သို့မဟုတ် Barcode ရှာပါ")</label>
+            <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="@T("Search...", "ရှာဖွေရန်...")" />
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small text-muted">@T("Category", "အမျိုးအစား")</label>
+            <select name="categoryId" class="form-select">
+                <option value="">@T("All Categories", "အမျိုးအစားအားလုံး")</option>
+                @foreach (var c in categories)
+                {
+                    <option value="@c.Id" selected="@(ViewBag.CategoryId != null && (int)ViewBag.CategoryId == c.Id)">@c.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-3">
+            <label class="form-label small text-muted">@T("Status", "အခြေအနေ")</label>
+            <select name="status" class="form-select">
+                <option value="">@T("All Status", "အခြေအနေအားလုံး")</option>
+                <option value="InStock" selected="@((string?)ViewBag.Status == "InStock")">@T("In Stock", "လက်ကျန်ရှိ")</option>
+                <option value="Low" selected="@((string?)ViewBag.Status == "Low")">@T("Low Stock", "လက်ကျန်နည်း")</option>
+                <option value="Out" selected="@((string?)ViewBag.Status == "Out")">@T("Out of Stock", "ပြတ်နေ")</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-2 d-grid">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i>@T("Filter", "စစ်ထုတ်မည်")</button>
+        </div>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>@T("Product", "ပစ္စည်း")</th>
+                    <th>@T("Category", "အမျိုးအစား")</th>
+                    <th>@T("Barcode", "ဘားကုဒ်")</th>
+                    <th class="text-center">@T("Stock", "လက်ကျန်")</th>
+                    <th class="text-center">@T("Min", "အနည်းဆုံး")</th>
+                    <th>@T("Status", "အခြေအနေ")</th>
+                    <th class="text-end">@T("Quick Actions", "လုပ်ဆောင်ချက်")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">@T("No products found.", "ပစ္စည်း မတွေ့ပါ။")</td></tr>
+                }
+                @foreach (var item in Model)
+                {
+                    var badge = item.CurrentStock == 0 ? "bg-danger" : item.CurrentStock <= item.MinThreshold ? "bg-warning text-dark" : "bg-success";
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@item.ProductName</div>
+                            <small class="text-muted">@item.Sku @(!string.IsNullOrEmpty(item.Specifications) ? $"• {item.Specifications}" : "")</small>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">@item.CategoryName</span></td>
+                        <td><code>@item.BarcodeValue</code></td>
+                        <td class="text-center fw-bold">@item.CurrentStock <small class="text-muted">@item.UnitShortName</small></td>
+                        <td class="text-center">@item.MinThreshold</td>
+                        <td><span class="badge @badge">@UiLang.Status(Context.Request, item.Status)</span></td>
+                        <td class="text-end text-nowrap">
+                            <a asp-controller="StockIn" asp-action="Index" asp-route-productId="@item.ProductId" class="btn btn-outline-success btn-sm">+ @T("In", "အဝင်")</a>
+                            <a asp-controller="StockOut" asp-action="Index" asp-route-productId="@item.ProductId" class="btn btn-outline-primary btn-sm">- @T("Out", "အထွက်")</a>
+                            <a asp-controller="CrossBranch" asp-action="Index" asp-route-search="@item.Sku" class="btn btn-outline-secondary btn-sm" title="@T("Check other branches", "အခြားဆိုင်ခွဲများ ကြည့်ရန်")"><i class="bi bi-diagram-3"></i></a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

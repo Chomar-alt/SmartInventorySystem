@@ -1,0 +1,102 @@
+@{
+    ViewData["Title"] = "Dynamic Master Data";
+    var categories = ViewBag.Categories as List<TblCategory> ?? new();
+    var units = ViewBag.Units as List<TblUnit> ?? new();
+    var suppliers = ViewBag.Suppliers as List<TblSupplier> ?? new();
+}
+
+<h4 class="fw-bold mb-3"><i class="bi bi-tags me-2"></i>Dynamic Master Data Setup</h4>
+
+<div class="row g-3">
+    <!-- Categories -->
+    <div class="col-12 col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold">Categories</div>
+            <div class="card-body">
+                <form asp-action="SaveCategory" method="post" class="input-group mb-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="0" />
+                    <input type="text" name="name" class="form-control" placeholder="New Category..." required />
+                    <button class="btn btn-primary" type="submit">Add</button>
+                </form>
+                <ul class="list-group list-group-flush">
+                    @foreach (var c in categories)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span>@c.Name</span>
+                            <form asp-action="DeleteCategory" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@c.Id" />
+                                <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Units -->
+    <div class="col-12 col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold">Units of Measurement</div>
+            <div class="card-body">
+                <form asp-action="SaveUnit" method="post" class="row g-2 mb-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="0" />
+                    <div class="col-6"><input type="text" name="name" class="form-control form-control-sm" placeholder="Piece / Strip" required /></div>
+                    <div class="col-4"><input type="text" name="shortName" class="form-control form-control-sm" placeholder="pcs / strip" required /></div>
+                    <div class="col-2 d-grid"><button class="btn btn-primary btn-sm" type="submit">+</button></div>
+                </form>
+                <ul class="list-group list-group-flush">
+                    @foreach (var u in units)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <span>@u.Name <code class="ms-1">@u.ShortName</code></span>
+                            <form asp-action="DeleteUnit" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Suppliers -->
+    <div class="col-12 col-lg-4">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-semibold">Suppliers</div>
+            <div class="card-body">
+                <form asp-action="SaveSupplier" method="post" class="mb-3">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="0" />
+                    <input type="text" name="name" class="form-control form-control-sm mb-2" placeholder="Supplier Name *" required />
+                    <div class="row g-2 mb-2">
+                        <div class="col-6"><input type="text" name="phone" class="form-control form-control-sm" placeholder="Phone" /></div>
+                        <div class="col-6"><input type="email" name="email" class="form-control form-control-sm" placeholder="Email" /></div>
+                    </div>
+                    <button class="btn btn-primary btn-sm w-100" type="submit">Add Supplier</button>
+                </form>
+                <ul class="list-group list-group-flush">
+                    @foreach (var s in suppliers)
+                    {
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                            <div>
+                                <div class="fw-semibold small">@s.Name</div>
+                                <small class="text-muted">@s.Phone @s.Email</small>
+                            </div>
+                            <form asp-action="DeleteSupplier" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@s.Id" />
+                                <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

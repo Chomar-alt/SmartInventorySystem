@@ -1,0 +1,221 @@
+@model List<TransactionLogItemDto>
+@{
+    var T = (string en, string mm) => UiLang.T(Context.Request, en, mm);
+    ViewData["Title"] = T("Cross-Branch Stock & History", "ဆိုင်ခွဲနှိုင်းယှဉ် နှင့် မှတ်တမ်း");
+    var comparison = ViewBag.Comparison as List<CrossBranchProductDto> ?? new();
+    var alerts = ViewBag.Alerts as List<GlobalAlertItemDto> ?? new();
+    var branchHeaders = comparison.FirstOrDefault()?.BranchStocks ?? new List<BranchStockSnapshotDto>();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 no-print">
+    <h4 class="fw-bold mb-0"><i class="bi bi-diagram-3 me-2 text-primary"></i>@T("Cross-Branch Stock Comparison & Branch History", "ဆိုင်ခွဲအလိုက် လက်ကျန်နှိုင်းယှဉ်ချက် နှင့် မှတ်တမ်း")</h4>
+    <button onclick="window.print()" class="btn btn-outline-dark btn-sm mt-2 mt-md-0"><i class="bi bi-printer me-1"></i>@T("Print", "ပရင့်ထုတ်မည်")</button>
+</div>
+
+<!-- Cross-Branch Comparison Matrix (Read-Only) -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold d-flex flex-wrap justify-content-between align-items-center">
+        <span>@T("Real-Time Cross-Branch Stock Visibility (Other Branches Read-Only)", "အခြားဆိုင်ခွဲများ၏ လက်ကျန်အခြေအနေ (ကြည့်ရှုရန်သာ)")</span>
+        <form method="get" class="d-flex gap-2 align-items-center mt-2 mt-md-0 no-print">
+            <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" placeholder="@T("Product / SKU...", "ပစ္စည်း / SKU...")" />
+            <div class="form-check text-nowrap mb-0">
+                <input class="form-check-input" type="checkbox" name="lowOnly" value="true" id="lowOnlyChk" checked="@((bool)(ViewBag.LowOnly ?? false))" />
+                <label class="form-check-label small" for="lowOnlyChk">@T("My Low Stock Only", "လက်ကျန်နည်းသာ")</label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">@T("Check", "စစ်မည်")</button>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>@T("Product / SKU", "ပစ္စည်း / SKU")</th>
+                    @foreach (var bh in branchHeaders)
+                    {
+                        <th class="text-center @(bh.IsCurrentBranch ? "table-primary" : "")">
+                            @bh.LocationName @(bh.IsCurrentBranch ? T("(My Branch)", "(မိမိဆိုင်ခွဲ)") : "")
+                        </th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if (!comparison.Any())
+                {
+                    <tr><td colspan="@(branchHeaders.Count + 1)" class="text-center text-muted py-3">@T("No matching items.", "ကိုက်ညီသော ပစ္စည်း မတွေ့ပါ။")</td></tr>
+                }
+                @foreach (var item in comparison)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@item.ProductName</div>
+                            <small class="text-muted">@item.Sku</small>
+                        </td>
+                        @foreach (var bs in item.BranchStocks)
+                        {
+                            <td class="text-center @(bs.IsCurrentBranch ? "table-primary bg-opacity-25" : "")">
+                                @if (!bs.IsAssigned)
+                                {
+                                    <span class="text-muted small" title="@T("Not assigned to this branch", "ဤဆိုင်ခွဲတွင် မထားပါ")">@T("—", "မရှိပါ")</span>
+                                }
+                                else
+                                {
+                                    var cls = bs.CurrentStock == 0 ? "text-danger fw-bold"
+                                            : bs.CurrentStock <= bs.MinThreshold ? "text-warning fw-bold"
+                                            : "text-success fw-bold";
+                                    <span class="@cls">@bs.CurrentStock</span>
+                                    <small class="text-muted">@item.UnitShortName</small>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Branch Alert Feed -->
+@if (alerts.Any())
+{
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white fw-semibold"><i class="bi bi-bell-fill text-danger me-1"></i>@T("My Branch Low-Stock Alert Feed", "မိမိဆိုင်ခွဲ သတိပေးချက်များ")</div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>@T("Product", "ပစ္စည်း")</th>
+                        <th class="text-center">@T("Current / Min", "လက်ကျန် / အနည်းဆုံး")</th>
+                        <th>@T("Channels", "ပို့သည့်ချန်နယ်")</th>
+                        <th>@T("Status", "အခြေအနေ")</th>
+                        <th>@T("Created (UTC)", "ဖန်တီးချိန် (UTC)")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in alerts.Take(10))
+                    {
+                        <tr>
+                            <td><strong>@a.ProductName</strong> <code class="small">@a.Sku</code></td>
+                            <td class="text-center fw-bold text-danger">@a.CurrentStock / @a.ThresholdAtAlert</td>
+                            <td class="small">
+                                <span class="badge @(a.TelegramSent ? "bg-success" : "bg-secondary")">@(a.TelegramSent ? T("TG Sent", "TG ပို့ပြီး") : T("TG No", "TG မပို့ရသေး"))</span>
+                                <span class="badge @(a.EmailSent ? "bg-success" : "bg-secondary")">@(a.EmailSent ? T("Email Sent", "Email ပို့ပြီး") : T("Email No", "Email မပို့ရသေး"))</span>
+                            </td>
+                            <td><span class="badge @(a.Status == "Active" ? "bg-danger" : a.Status == "Acknowledged" ? "bg-warning text-dark" : "bg-success")">@UiLang.Status(Context.Request, a.Status)</span></td>
+                            <td class="small text-muted">@a.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- Branch Transaction History Filter -->
+<form method="get" id="logFilterForm" class="card border-0 shadow-sm mb-3 no-print">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">@T("From Date", "စတင်ရက်")</label>
+            <input type="date" id="fFromDate" name="fromDate" value="@ViewBag.FromDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">@T("To Date", "ပြီးဆုံးရက်")</label>
+            <input type="date" id="fToDate" name="toDate" value="@ViewBag.ToDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">@T("Type", "အမျိုးအစား")</label>
+            <select id="fType" name="type" class="form-select form-select-sm">
+                <option value="">@T("All", "အားလုံး")</option>
+                <option value="IN" selected="@((string?)ViewBag.Type == "IN")">@T("Stock-In", "အဝင်")</option>
+                <option value="OUT" selected="@((string?)ViewBag.Type == "OUT")">@T("Stock-Out", "အထွက်")</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">@T("Reason", "အကြောင်းအရင်း")</label>
+            <select id="fReason" name="reason" class="form-select form-select-sm">
+                <option value="">@T("All Reasons", "အားလုံး")</option>
+                <option value="Purchase" selected="@((string?)ViewBag.Reason == "Purchase")">@UiLang.Reason(Context.Request, "Purchase")</option>
+                <option value="TransferIn" selected="@((string?)ViewBag.Reason == "TransferIn")">@UiLang.Reason(Context.Request, "TransferIn")</option>
+                <option value="Return" selected="@((string?)ViewBag.Reason == "Return")">@UiLang.Reason(Context.Request, "Return")</option>
+                <option value="Sale" selected="@((string?)ViewBag.Reason == "Sale")">@UiLang.Reason(Context.Request, "Sale")</option>
+                <option value="Dispatch" selected="@((string?)ViewBag.Reason == "Dispatch")">@UiLang.Reason(Context.Request, "Dispatch")</option>
+                <option value="TransferOut" selected="@((string?)ViewBag.Reason == "TransferOut")">@UiLang.Reason(Context.Request, "TransferOut")</option>
+                <option value="Damaged" selected="@((string?)ViewBag.Reason == "Damaged")">@UiLang.Reason(Context.Request, "Damaged")</option>
+                <option value="Expired" selected="@((string?)ViewBag.Reason == "Expired")">@UiLang.Reason(Context.Request, "Expired")</option>
+                <option value="Adjustment" selected="@((string?)ViewBag.Reason == "Adjustment")">@UiLang.Reason(Context.Request, "Adjustment")</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">@T("Product / Notes", "ပစ္စည်း / မှတ်ချက်")</label>
+            <input type="text" id="fSearch" name="search" value="@ViewBag.Search" class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">@T("Filter", "စစ်ထုတ်မည်")</button>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm" title="@T("Reset Filters", "ပြန်ရှင်းမည်")">@T("Reset", "ရှင်း")</a>
+        </div>
+    </div>
+</form>
+
+<!-- Transaction Audit Log Table -->
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+        <span>@T("My Branch Transaction Audit Log", "မိမိဆိုင်ခွဲ အဝင်/အထွက် မှတ်တမ်း") (@Model.Count)</span>
+        <button type="button" onclick="exportFilteredLog()" class="btn btn-success btn-sm no-print">
+            <i class="bi bi-file-earmark-excel me-1"></i>@T("Export Excel (.xlsx)", "မှတ်တမ်း (.xlsx)")
+        </button>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>@T("Date (UTC)", "ရက်စွဲ (UTC)")</th>
+                    <th>@T("Product", "ပစ္စည်း")</th>
+                    <th>@T("Type / Reason", "အမျိုးအစား / အကြောင်းအရင်း")</th>
+                    <th class="text-center">@T("Qty", "အရေအတွက်")</th>
+                    <th class="text-center">@T("Before -> After", "မတိုင်မီ -> ပြီးနောက်")</th>
+                    <th>@T("Staff", "ဝန်ထမ်း")</th>
+                    <th>@T("Notes", "မှတ်ချက်")</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">@T("No transactions found for the selected filter.", "ရွေးချယ်ထားသော စစ်ထုတ်မှုအတွက် မှတ်တမ်း မတွေ့ပါ။")</td></tr>
+                }
+                @foreach (var t in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">@t.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td><strong>@t.ProductName</strong> <code class="small">@t.Sku</code></td>
+                        <td>
+                            <span class="badge @(t.TransactionType == "IN" ? "bg-success" : "bg-danger")">@(t.TransactionType == "IN" ? T("IN", "အဝင်") : T("OUT", "အထွက်"))</span>
+                            @UiLang.Reason(Context.Request, t.Reason)
+                        </td>
+                        <td class="text-center fw-bold">@(t.TransactionType == "IN" ? "+" : "-")@t.Quantity</td>
+                        <td class="text-center">@t.StockBefore -> <strong>@t.StockAfter</strong></td>
+                        <td>@t.UserName</td>
+                        <td>@t.Notes</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function exportFilteredLog() {
+            var params = new URLSearchParams();
+            var fromDate = document.getElementById('fFromDate').value;
+            var toDate = document.getElementById('fToDate').value;
+            var type = document.getElementById('fType').value;
+            var reason = document.getElementById('fReason').value;
+            var search = document.getElementById('fSearch').value;
+            if (fromDate) params.set('fromDate', fromDate);
+            if (toDate) params.set('toDate', toDate);
+            if (type) params.set('type', type);
+            if (reason) params.set('reason', reason);
+            if (search) params.set('search', search);
+            window.location.href = '@Url.Action("ExportXlsx", "CrossBranch", new { area = "Staff" })' + '?' + params.toString();
+        }
+    </script>
+}

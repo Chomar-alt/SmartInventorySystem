@@ -1,0 +1,45 @@
+@model StockOperationRequest
+@{
+    var T = (string en, string mm) => UiLang.T(Context.Request, en, mm);
+    ViewData["Title"] = T("Damage & Stock Adjustment", "ပျက်စီး / စာရင်းညှိရန်");
+    var products = ViewBag.Products as List<BranchInventoryItemDto> ?? new();
+}
+
+<h4 class="fw-bold mb-3"><i class="bi bi-exclamation-triangle text-warning me-2"></i>@T("Damage / Expiry Write-Off & Adjustment", "ပျက်စီး / သက်တမ်းကုန် နှင့် စာရင်းညှိနှိုင်းရန်")</h4>
+
+<div class="card border-0 shadow-sm" style="max-width:650px;">
+    <div class="card-body">
+        <form method="post">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label class="form-label fw-semibold">@T("Product *", "ပစ္စည်း *")</label>
+                <select asp-for="ProductId" class="form-select" required>
+                    <option value="">@T("-- Select Product --", "-- ပစ္စည်းရွေးပါ --")</option>
+                    @foreach (var p in products)
+                    {
+                        <option value="@p.ProductId">@p.ProductName (@p.Sku) — @T("Available:", "လက်ကျန်-") @p.CurrentStock @p.UnitShortName</option>
+                    }
+                </select>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-12 col-sm-6">
+                    <label class="form-label fw-semibold">@T("Write-Off Type *", "စာရင်းပယ်ဖျက် အမျိုးအစား *")</label>
+                    <select asp-for="Reason" class="form-select" required>
+                        <option value="Damaged">@T("Damaged / Broken", "ပျက်စီး / ကွဲရှ")</option>
+                        <option value="Expired">@T("Expired Write-Off", "သက်တမ်းကုန်")</option>
+                        <option value="Adjustment">@T("Stock-Take Discrepancy / Lost", "စာရင်းကွာဟချက် / ပျောက်ဆုံး")</option>
+                    </select>
+                </div>
+                <div class="col-12 col-sm-6">
+                    <label class="form-label fw-semibold">@T("Quantity to Write Off *", "နုတ်ပယ်မည့်အရေအတွက် *")</label>
+                    <input asp-for="Quantity" type="number" min="1" class="form-control" required />
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">@T("Mandatory Explanation Notes *", "ရှင်းလင်းချက် မှတ်ချက် (မဖြစ်မနေထည့်ရန်) *")</label>
+                <textarea asp-for="Notes" rows="2" class="form-control" required placeholder="@T("Required: describe damage, expiration batch, or audit discrepancy...", "ပျက်စီးရသည့်အကြောင်းအရင်း သို့မဟုတ် သက်တမ်းကုန်အသေးစိတ် ထည့်ပါ...")"></textarea>
+            </div>
+            <button type="submit" class="btn btn-warning fw-semibold"><i class="bi bi-check-circle me-1"></i>@T("Confirm Write-Off", "အတည်ပြု နုတ်ပယ်မည်")</button>
+        </form>
+    </div>
+</div>

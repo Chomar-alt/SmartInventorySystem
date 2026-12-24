@@ -1,0 +1,272 @@
+@model CrossBranchProductDto?
+@{
+    var T = (string en, string mm) => UiLang.T(Context.Request, en, mm);
+    ViewData["Title"] = T("QR / Barcode Scanner Station", "QR / ဘားကုဒ် စကန်ဖတ်ရန်");
+}
+
+<h4 class="fw-bold mb-3"><i class="bi bi-upc-scan me-2 text-primary"></i>@T("Quick Barcode / QR Scanner Station", "အမြန် ဘားကုဒ် / QR စကန်ဖတ် စခန်း")</h4>
+
+<div class="row g-3">
+    <!-- Scanner Input & Camera -->
+    <div class="col-12 col-lg-5">
+        <div class="card border-0 shadow-sm mb-3">
+            <div class="card-header bg-white fw-semibold">@T("USB Scanner / Manual Code Entry", "USB စကန်နာ / ကုဒ်ရိုက်ထည့်ရန်")</div>
+            <div class="card-body">
+                <form method="get" id="scanForm" class="input-group">
+                    <input type="text" id="codeInput" name="code" value="@ViewBag.Code" class="form-control" placeholder="@T("Scan barcode or type SKU...", "ဘားကုဒ် စကန်ဖတ်ပါ သို့မဟုတ် SKU ရိုက်ပါ...")" autofocus required />
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-search me-1"></i>@T("Lookup", "ရှာမည်")</button>
+                </form>
+                <small class="text-muted d-block mt-2">@T("USB barcode scanners auto-submit when focused here. Product must exist in Admin Product Catalog first.", "USB စကန်နာဖြင့် ဖတ်လိုက်သည်နှင့် အလိုအလျောက် ရှာပေးပါမည်။ Admin ပစ္စည်းစာရင်းတွင် ရှိပြီးသား ဖြစ်ရပါမည်။")</small>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold d-flex justify-content-between align-items-center">
+                <span>@T("Camera Barcode / QR Scanner", "ကင်မရာ ဘားကုဒ် / QR စကန်နာ")</span>
+                <div class="d-flex gap-1">
+                    <button type="button" id="btnStartCam" class="btn btn-dark btn-sm"><i class="bi bi-camera me-1"></i>@T("Start Camera", "ကင်မရာဖွင့်မည်")</button>
+                    <button type="button" id="btnCaptureScan" class="btn btn-primary btn-sm d-none"><i class="bi bi-aperture me-1"></i>@T("Capture & Scan", "ရိုက်ဖတ်မည်")</button>
+                    <button type="button" id="btnStopCam" class="btn btn-outline-danger btn-sm d-none">@T("Stop", "ပိတ်မည်")</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="qr-reader" style="width:100%;"></div>
+                <div id="camStatus" class="small text-muted mt-2">@T("Supports QR Code, EAN-13, and Code-128 barcodes. Hold code steady in front of camera.", "QR Code, EAN-13 နှင့် Code-128 ဘားကုဒ်များ ဖတ်နိုင်ပါသည်။ ကင်မရာရှေ့ ငြိမ်ငြိမ်ကိုင်ပြပါ။")</div>
+                <hr class="my-3" />
+                <label class="form-label small fw-semibold mb-1">@T("Or Scan QR / Barcode from Image File:", "သို့မဟုတ် ဓာတ်ပုံဖိုင်မှ QR / ဘားကုဒ် ဖတ်ရန်-")</label>
+                <input type="file" id="qrFileInput" accept="image/*" class="form-control form-control-sm" />
+            </div>
+        </div>
+    </div>
+
+    <!-- Scanned Product Details & Quick Actions -->
+    <div class="col-12 col-lg-7">
+        @if (ViewBag.NotFoundMsg != null)
+        {
+            <div class="alert alert-warning">
+                <strong>@T("Not Found:", "မတွေ့ပါ-")</strong> @ViewBag.NotFoundMsg
+                <div class="small mt-1">@T("Make sure Admin has added this product and barcode under Admin -> Products.", "Admin -> ပစ္စည်းစာရင်း ထဲတွင် ဤပစ္စည်းနှင့် ဘားကုဒ် ထည့်ပြီးသားဖြစ်ကြောင်း စစ်ဆေးပါ။")</div>
+            </div>
+        }
+
+        @if (Model == null)
+        {
+            <div class="card border-0 shadow-sm text-center p-5 text-muted">
+                <i class="bi bi-upc-scan display-4 mb-2"></i>
+                <div>@T("Scan a product barcode/QR code or enter a SKU to inspect stock and perform quick In/Out actions.", "လက်ကျန်စစ်ရန်နှင့် အမြန် အဝင်/အထွက် လုပ်ရန် ပစ္စည်းဘားကုဒ်/QR ဖတ်ပါ သို့မဟုတ် SKU ရိုက်ထည့်ပါ။")</div>
+            </div>
+        }
+        else
+        {
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="fw-bold mb-0">@Model.ProductName</h5>
+                            <small class="text-muted">SKU: <code>@Model.Sku</code> • @T("Barcode:", "ဘားကုဒ်-") <code>@Model.BarcodeValue</code></small>
+                        </div>
+                        @if (!Model.OwnBranchAssigned)
+                        {
+                            <span class="badge bg-secondary fs-6">
+                                @T("Not Assigned to My Branch", "မိမိဆိုင်ခွဲတွင် မရှိပါ")
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="badge @(Model.OwnBranchStock == 0 ? "bg-danger" : Model.OwnBranchStock <= Model.OwnBranchThreshold ? "bg-warning text-dark" : "bg-success") fs-6">
+                                @T("My Branch:", "မိမိဆိုင်ခွဲ-") @Model.OwnBranchStock @Model.UnitShortName
+                            </span>
+                        }
+                    </div>
+
+                    <h6 class="fw-semibold small text-muted mb-2">@T("Cross-Branch Stock Availability (Read-Only)", "အခြားဆိုင်ခွဲများ၏ လက်ကျန် (ကြည့်ရှုရန်သာ)")</h6>
+                    <div class="d-flex flex-wrap gap-2 mb-4">
+                        @foreach (var b in Model.BranchStocks)
+                        {
+                            <div class="border rounded px-3 py-2 @(b.IsCurrentBranch ? "bg-primary bg-opacity-10 border-primary" : "bg-light")">
+                                <div class="small fw-semibold">@b.LocationName @(b.IsCurrentBranch ? T("(Current)", "(မိမိဆိုင်ခွဲ)") : "")</div>
+                                @if (!b.IsAssigned)
+                                {
+                                    <div class="text-muted small">@T("Not assigned", "မရှိပါ")</div>
+                                }
+                                else
+                                {
+                                    <div class="fw-bold">@b.CurrentStock @Model.UnitShortName <small class="text-muted">(@T("Min:", "အနည်းဆုံး-") @b.MinThreshold)</small></div>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    @if (!Model.OwnBranchAssigned)
+                    {
+                        <div class="alert alert-info mb-0 small">
+                            <i class="bi bi-info-circle me-1"></i>
+                            @T("This product is not assigned to your branch (Read-Only cross-branch view). Ask Admin to assign it to your branch before performing Stock-In or Stock-Out.", "ဤပစ္စည်းကို မိမိဆိုင်ခွဲတွင် သတ်မှတ်မထားပါ (အခြားဆိုင်ခွဲ လက်ကျန်ကြည့်ရန်သာ)။ အဝင်/အထွက် လုပ်ရန် Admin ထံတွင် ဆိုင်ခွဲသတ်မှတ်ခိုင်းပါ။")
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <form asp-action="QuickAction" method="post" class="border rounded p-3 bg-light">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="mode" value="OUT" />
+                                    <input type="hidden" name="productId" value="@Model.ProductId" />
+                                    <input type="hidden" name="code" value="@Model.BarcodeValue" />
+                                    <h6 class="fw-bold text-primary mb-2">@T("Quick Stock-Out", "အမြန် အထွက်နုတ်ရန်")</h6>
+                                    <div class="mb-2">
+                                        <select name="reason" class="form-select form-select-sm">
+                                            <option value="Sale">@T("Sale", "အရောင်း")</option>
+                                            <option value="Dispatch">@T("Internal Use / Dispatch", "ထုတ်ယူသုံးစွဲ")</option>
+                                            <option value="TransferOut">@T("Transfer Out", "အခြားဆိုင်ခွဲသို့ လွှဲထုတ်")</option>
+                                        </select>
+                                    </div>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" name="quantity" value="1" min="1" class="form-control" required />
+                                        <button type="submit" class="btn btn-primary">- @T("Deduct", "နုတ်မည်")</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <form asp-action="QuickAction" method="post" class="border rounded p-3 bg-light">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="mode" value="IN" />
+                                    <input type="hidden" name="productId" value="@Model.ProductId" />
+                                    <input type="hidden" name="code" value="@Model.BarcodeValue" />
+                                    <h6 class="fw-bold text-success mb-2">@T("Quick Stock-In", "အမြန် အဝင်သွင်းရန်")</h6>
+                                    <div class="mb-2">
+                                        <select name="reason" class="form-select form-select-sm">
+                                            <option value="Purchase">@T("Purchase", "အဝယ်")</option>
+                                            <option value="TransferIn">@T("Transfer In", "အခြားဆိုင်ခွဲမှ လက်ခံ")</option>
+                                            <option value="Return">@T("Return", "ပြန်ဝင်")</option>
+                                        </select>
+                                    </div>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" name="quantity" value="1" min="1" class="form-control" required />
+                                        <button type="submit" class="btn btn-success">+ @T("Add", "ထည့်မည်")</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+    <script>
+        var scanner = null;
+        var btnStart = document.getElementById('btnStartCam');
+        var btnCapture = document.getElementById('btnCaptureScan');
+        var btnStop = document.getElementById('btnStopCam');
+        var statusEl = document.getElementById('camStatus');
+
+        function handleDecoded(decodedText) {
+            statusEl.textContent = "Detected: " + decodedText + " — looking up...";
+            document.getElementById('codeInput').value = decodedText;
+            document.getElementById('scanForm').submit();
+        }
+
+        btnStart.addEventListener('click', function () {
+            var Html5QrcodeLib = /** @@type {any} */ (window).Html5Qrcode;
+            if (!Html5QrcodeLib) {
+                statusEl.textContent = "Scanner library failed to load. Check internet connection.";
+                return;
+            }
+            scanner = new Html5QrcodeLib("qr-reader");
+            statusEl.textContent = "Detecting camera...";
+
+            var scanConfig = { fps: 10, disableFlip: false };
+
+            Html5QrcodeLib.getCameras().then(function (cameras) {
+                if (!cameras || cameras.length === 0) {
+                    statusEl.textContent = "No camera detected on this device.";
+                    return;
+                }
+                var chosen = cameras.find(function (c) { return /back|rear|environment/i.test(c.label); }) || cameras[0];
+                scanner.start(
+                    chosen.id,
+                    scanConfig,
+                    function (decodedText) {
+                        scanner.stop().catch(function () { });
+                        handleDecoded(decodedText);
+                    },
+                    function () { }
+                ).then(function () {
+                    btnStart.classList.add('d-none');
+                    btnCapture.classList.remove('d-none');
+                    btnStop.classList.remove('d-none');
+                    statusEl.textContent = "Camera active — hold QR/Barcode steady, or click 'Capture & Scan'.";
+                }).catch(function (err) {
+                    statusEl.textContent = "Camera start failed: " + err;
+                });
+            }).catch(function (err) {
+                statusEl.textContent = "Camera permission denied or unavailable: " + err;
+            });
+        });
+
+        btnCapture.addEventListener('click', function () {
+            var video = document.querySelector('#qr-reader video');
+            if (!video) {
+                statusEl.textContent = "Camera video not ready yet.";
+                return;
+            }
+            statusEl.textContent = "Capturing frame and decoding...";
+            var canvas = document.createElement('canvas');
+            canvas.width = video.videoWidth || 1280;
+            canvas.height = video.videoHeight || 720;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+            canvas.toBlob(function (blob) {
+                if (!blob) return;
+                var file = new File([blob], "capture.png", { type: "image/png" });
+                var Html5QrcodeLib = /** @@type {any} */ (window).Html5Qrcode;
+                var tempDiv = document.getElementById('qr-capture-helper');
+                if (!tempDiv) {
+                    tempDiv = document.createElement('div');
+                    tempDiv.id = 'qr-capture-helper';
+                    tempDiv.style.display = 'none';
+                    document.body.appendChild(tempDiv);
+                }
+                var snapScanner = new Html5QrcodeLib('qr-capture-helper');
+                snapScanner.scanFile(file, false)
+                    .then(function (decodedText) {
+                        if (scanner) scanner.stop().catch(function () { });
+                        handleDecoded(decodedText);
+                    })
+                    .catch(function () {
+                        statusEl.textContent = "Could not detect code in that frame — move closer/brighter and click 'Capture & Scan' again.";
+                    });
+            }, 'image/png');
+        });
+
+        btnStop.addEventListener('click', function () {
+            if (scanner) {
+                scanner.stop().then(function () {
+                    btnStop.classList.add('d-none');
+                    btnCapture.classList.add('d-none');
+                    btnStart.classList.remove('d-none');
+                    statusEl.textContent = "Camera stopped.";
+                });
+            }
+        });
+
+        document.getElementById('qrFileInput').addEventListener('change', function (e) {
+            if (!e.target.files || e.target.files.length === 0) return;
+            var Html5QrcodeLib = /** @@type {any} */ (window).Html5Qrcode;
+            var fileScanner = new Html5QrcodeLib("qr-reader");
+            statusEl.textContent = "Reading image...";
+            fileScanner.scanFile(e.target.files[0], true)
+                .then(function (decodedText) {
+                    handleDecoded(decodedText);
+                })
+                .catch(function (err) {
+                    statusEl.textContent = "Could not detect a QR/Barcode in that image: " + err;
+                });
+        });
+    </script>
+}

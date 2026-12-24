@@ -1,0 +1,20 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Access Denied</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="d-flex align-items-center justify-content-center p-3" style="min-height:100vh;background:linear-gradient(135deg,#eef2ff 0%,#ccfbf1 100%);">
+    <div class="card border-0 p-4 text-center" style="max-width:420px;">
+        <h3 class="text-danger fw-bold">Access Denied</h3>
+        <p class="text-muted">You do not have permission to access this portal area.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Return to My Dashboard</a>
+    </div>
+</body>
+</html>

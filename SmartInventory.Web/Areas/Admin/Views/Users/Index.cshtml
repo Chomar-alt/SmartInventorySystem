@@ -1,0 +1,90 @@
+@model List<TblUser>
+@{
+    ViewData["Title"] = "Staff Users (RBAC)";
+    var locations = ViewBag.Locations as List<TblLocation> ?? new();
+}
+
+<h4 class="fw-bold mb-3"><i class="bi bi-people me-2"></i>Staff &amp; Admin User Management</h4>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold">Create User Account</div>
+            <div class="card-body">
+                <form asp-action="Save" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Id" value="0" />
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Full Name *</label>
+                        <input name="FullName" class="form-control" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Email *</label>
+                        <input name="Email" type="email" class="form-control" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Initial Password (min 6) *</label>
+                        <input name="Password" type="password" minlength="6" class="form-control" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Role</label>
+                        <select name="Role" class="form-select">
+                            <option value="Staff">Staff (Branch-Scoped)</option>
+                            <option value="Admin">Admin (All Branches)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Assigned Branch (Required for Staff)</label>
+                        <select name="LocationId" class="form-select">
+                            <option value="">-- All Branches (Admin) --</option>
+                            @foreach (var loc in locations)
+                            {
+                                <option value="@loc.Id">@loc.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Create User</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>Name / Email</th><th>Role</th><th>Branch</th><th>Status</th><th class="text-end">Actions</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@u.FullName</div>
+                                    <small class="text-muted">@u.Email</small>
+                                </td>
+                                <td><span class="badge @(u.Role == "Admin" ? "bg-dark" : "bg-info text-dark")">@u.Role</span></td>
+                                <td>@(u.Location?.Name ?? "All Branches")</td>
+                                <td><span class="badge @(u.IsActive ? "bg-success" : "bg-secondary")">@(u.IsActive ? "Active" : "Disabled")</span></td>
+                                <td class="text-end text-nowrap">
+                                    <form asp-action="ResetPassword" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@u.Id" />
+                                        <input type="hidden" name="newPassword" value="123456" />
+                                        <button type="submit" class="btn btn-outline-warning btn-sm" title="Reset password to 123456">Reset PW</button>
+                                    </form>
+                                    <form asp-action="Toggle" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@u.Id" />
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm">@(u.IsActive ? "Disable" : "Enable")</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

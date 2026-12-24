@@ -1,0 +1,124 @@
+@model List<TransactionLogItemDto>
+@{
+    ViewData["Title"] = "Global Audit Log & Forecast";
+    var locations = ViewBag.Locations as List<TblLocation> ?? new();
+    var forecast = ViewBag.Forecast as List<StockoutForecastDto> ?? new();
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 no-print">
+    <h4 class="fw-bold mb-0"><i class="bi bi-graph-up-arrow me-2"></i>Global Audit Log &amp; Stockout Forecast</h4>
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+        <a asp-action="ExportAuditCsv" asp-route-locationId="@ViewBag.LocationId" asp-route-fromDate="@ViewBag.FromDate" asp-route-toDate="@ViewBag.ToDate" asp-route-type="@ViewBag.Type" asp-route-search="@ViewBag.Search" class="btn btn-success btn-sm">
+            <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export Audit CSV (Excel)
+        </a>
+        <a asp-action="ExportForecastCsv" asp-route-locationId="@ViewBag.LocationId" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-download me-1"></i>Export Forecast CSV
+        </a>
+    </div>
+</div>
+
+<!-- Smart Stockout Forecast -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-white fw-semibold"><i class="bi bi-cpu text-primary me-1"></i>Smart Days-Until-Stockout &amp; Reorder Forecast (30-Day Velocity)</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Branch</th><th>Product</th><th class="text-center">Current / Min</th><th class="text-center">Avg Daily Out</th><th class="text-center">Est. Days Left</th><th class="text-center">Suggested Reorder</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var f in forecast.Take(15))
+                {
+                    <tr>
+                        <td>@f.LocationName</td>
+                        <td><span class="fw-semibold">@f.ProductName</span> <code class="small">@f.Sku</code></td>
+                        <td class="text-center fw-bold">@f.CurrentStock / @f.MinThreshold</td>
+                        <td class="text-center">@f.AvgDailyUsage30Days.ToString("0.00") / day</td>
+                        <td class="text-center">
+                            @if (f.EstimatedDaysLeft.HasValue)
+                            {
+                                <span class="badge @(f.EstimatedDaysLeft <= 5 ? "bg-danger" : f.EstimatedDaysLeft <= 14 ? "bg-warning text-dark" : "bg-success")">~@f.EstimatedDaysLeft days</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted small">No recent out</span>
+                            }
+                        </td>
+                        <td class="text-center fw-bold text-primary">@(f.SuggestedReorderQty > 0 ? $"+{f.SuggestedReorderQty}" : "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Global Audit Log Filter -->
+<form method="get" class="card border-0 shadow-sm mb-3 no-print">
+    <div class="card-body row g-2 align-items-end">
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">Branch</label>
+            <select name="locationId" class="form-select form-select-sm">
+                <option value="">All Branches</option>
+                @foreach (var l in locations)
+                {
+                    <option value="@l.Id" selected="@(ViewBag.LocationId != null && (int)ViewBag.LocationId == l.Id)">@l.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">From Date</label>
+            <input type="date" name="fromDate" value="@ViewBag.FromDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">To Date</label>
+            <input type="date" name="toDate" value="@ViewBag.ToDate" class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">Type</label>
+            <select name="type" class="form-select form-select-sm">
+                <option value="">All</option>
+                <option value="IN" selected="@((string?)ViewBag.Type == "IN")">Stock-In</option>
+                <option value="OUT" selected="@((string?)ViewBag.Type == "OUT")">Stock-Out</option>
+            </select>
+        </div>
+        <div class="col-8 col-md-2">
+            <label class="form-label small text-muted">Search</label>
+            <input type="text" name="search" value="@ViewBag.Search" class="form-control form-control-sm" placeholder="Product / User" />
+        </div>
+        <div class="col-4 col-md-2 d-grid">
+            <button type="submit" class="btn btn-dark btn-sm">Apply</button>
+        </div>
+    </div>
+</form>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-white fw-semibold">Global Stock Transaction Audit Log</div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr><th>Date (UTC)</th><th>Branch</th><th>Product</th><th>Type / Reason</th><th class="text-center">Qty</th><th class="text-center">Before -> After</th><th>User</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">No transactions recorded yet.</td></tr>
+                }
+                @foreach (var t in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">@t.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@t.LocationName</td>
+                        <td><strong>@t.ProductName</strong> <code class="small">@t.Sku</code></td>
+                        <td>
+                            <span class="badge @(t.TransactionType == "IN" ? "bg-success" : "bg-danger")">@t.TransactionType</span>
+                            <span class="ms-1">@t.Reason</span>
+                        </td>
+                        <td class="text-center fw-bold">@(t.TransactionType == "IN" ? "+" : "-")@t.Quantity</td>
+                        <td class="text-center">@t.StockBefore -> <strong>@t.StockAfter</strong></td>
+                        <td>@t.UserName</td>
+                        <td>@t.Notes</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

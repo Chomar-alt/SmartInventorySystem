@@ -1,0 +1,66 @@
+@model WorkspaceSettingsDto
+@{
+    ViewData["Title"] = "Workspace Settings";
+}
+
+<h4 class="fw-bold mb-3"><i class="bi bi-gear me-2"></i>Business Workspace Settings</h4>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-7">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <form method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Business Name</label>
+                        <input asp-for="Name" class="form-control" required />
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Business Type</label>
+                            <input asp-for="BusinessType" class="form-control" required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Currency</label>
+                            <input asp-for="Currency" class="form-control" required />
+                        </div>
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input asp-for="EnableExpiryTracking" class="form-check-input" type="checkbox" />
+                        <label asp-for="EnableExpiryTracking" class="form-check-label fw-semibold">Enable Expiry Date Tracking &amp; Watchlist</label>
+                    </div>
+                    <hr />
+                    <h6 class="fw-bold mb-3">Automated Alert Channels</h6>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Telegram Chat ID</label>
+                        <input asp-for="TelegramChatId" class="form-control" placeholder="e.g. 123456789 (configure BotToken in appsettings.json)" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Alert Email Address</label>
+                        <input asp-for="AlertEmailAddress" type="email" class="form-control" placeholder="manager@company.com" />
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Save Settings</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-semibold">Test Notification Delivery</div>
+            <div class="card-body">
+                <p class="small text-muted">Save your Telegram Chat ID or Alert Email first, then click below to verify delivery.</p>
+                <div class="d-grid gap-2">
+                    <form asp-action="TestTelegram" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-primary w-100"><i class="bi bi-telegram me-1"></i>Send Test Telegram Message</button>
+                    </form>
+                    <form asp-action="TestEmail" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-outline-success w-100"><i class="bi bi-envelope-check me-1"></i>Send Test Email Alert</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

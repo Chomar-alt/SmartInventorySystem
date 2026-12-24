@@ -1,0 +1,131 @@
+@model StaffDashboardDto
+@{
+    var T = (string en, string mm) => UiLang.T(Context.Request, en, mm);
+    ViewData["Title"] = T("Branch Dashboard", "ဆိုင်ခွဲ ဒက်ရှ်ဘုတ်");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">
+            <i class="bi bi-speedometer2 me-2 text-primary"></i>@Model.BranchName — @T("Operations Dashboard", "လုပ်ငန်းဆောင်ရွက်မှု ဒက်ရှ်ဘုတ်")
+        </h4>
+        <span class="text-muted small">@Model.BusinessName • @T("Daily Branch Stock Control", "နေ့စဉ် ဆိုင်ခွဲ ကုန်ပစ္စည်း ထိန်းချုပ်မှု")</span>
+    </div>
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+        <a asp-area="Staff" asp-controller="Scanner" asp-action="Index" class="btn btn-dark btn-sm px-3"><i class="bi bi-upc-scan me-1"></i>@T("Scan", "စကန်ဖတ်ရန်")</a>
+        <a asp-area="Staff" asp-controller="StockIn" asp-action="Index" class="btn btn-success btn-sm px-3"><i class="bi bi-plus-circle me-1"></i>@T("Stock-In", "အဝင်")</a>
+        <a asp-area="Staff" asp-controller="StockOut" asp-action="Index" class="btn btn-primary btn-sm px-3"><i class="bi bi-dash-circle me-1"></i>@T("Stock-Out", "အထွက်")</a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card kpi-card h-100"><div class="card-body">
+            <div class="small text-muted fw-medium">@T("Branch Stock Value", "ဆိုင်ခွဲ ကုန်ပစ္စည်းတန်ဖိုး")</div>
+            <h3 class="fw-bold kpi-value mt-2 mb-0">@Model.TotalStockValue.ToString("N0") <small class="fs-6 text-muted">@Model.Currency</small></h3>
+        </div></div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card kpi-card h-100"><div class="card-body">
+            <div class="small text-muted fw-medium">@T("Active SKUs in Branch", "အသုံးပြုနေသော SKU များ")</div>
+            <h3 class="fw-bold kpi-value mt-2 mb-0">@Model.TotalProducts</h3>
+        </div></div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card kpi-card h-100"><div class="card-body">
+            <div class="small text-muted fw-medium">@T("Low / Out of Stock", "လက်ကျန်နည်း / ပြတ်နေ")</div>
+            <h3 class="fw-bold kpi-value mt-2 mb-0 text-warning">@Model.LowStockCount <span class="text-danger fs-5">/ @Model.OutOfStockCount</span></h3>
+        </div></div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card kpi-card h-100"><div class="card-body">
+            <div class="small text-muted fw-medium">@T("Today In / Out", "ယနေ့ အဝင် / အထွက်")</div>
+            <h3 class="fw-bold kpi-value mt-2 mb-0">
+                <span class="text-success">+@Model.TodayStockIn</span>
+                <span class="text-muted fs-6">/</span>
+                <span class="text-primary">-@Model.TodayStockOut</span>
+            </h3>
+        </div></div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12 col-lg-7">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>@T("Stock-In vs Stock-Out (Last 7 Days)", "အဝင် နှင့် အထွက် နှိုင်းယှဉ်ချက် (နောက်ဆုံး ၇ ရက်)")</span>
+            </div>
+            <div class="card-body"><canvas id="staffMoveChart" height="125"></canvas></div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-5">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-bell-fill text-danger me-2"></i>@T("Low-Stock Watchlist", "လက်ကျန်နည်း သတိပေးစာရင်း")</span>
+                <span class="badge bg-danger">@Model.LowStockItems.Count</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>@T("Product", "ပစ္စည်း")</th>
+                            <th class="text-center">@T("Stock", "လက်ကျန်")</th>
+                            <th class="text-end">@T("Action", "လုပ်ဆောင်ချက်")</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.LowStockItems.Any())
+                        {
+                            <tr><td colspan="3" class="text-center text-muted py-4"><i class="bi bi-check-circle text-success me-1"></i>@T("All branch items are healthy!", "ဆိုင်ခွဲပစ္စည်းအားလုံး လက်ကျန်ကောင်းမွန်ပါသည်!")</td></tr>
+                        }
+                        @foreach (var item in Model.LowStockItems)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@item.ProductName</div>
+                                    <small class="text-muted">@item.Sku</small>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge @(item.CurrentStock == 0 ? "bg-danger" : "bg-warning text-dark")">@item.CurrentStock / @item.MinThreshold</span>
+                                </td>
+                                <td class="text-end">
+                                    <a asp-area="Staff" asp-controller="CrossBranch" asp-action="Index" asp-route-search="@item.Sku" class="btn btn-outline-primary btn-sm">@T("Branches", "ဆိုင်ခွဲများ")</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+            s.async = true;
+            s.onload = function () {
+                var ChartLib = /** @@type {any} */ (window).Chart;
+                if (!ChartLib) return;
+                new ChartLib(document.getElementById('staffMoveChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7DaysChart.Select(c => c.DateLabel))),
+                        datasets: [
+                            { label: 'Stock-In', data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7DaysChart.Select(c => c.StockInQty))), backgroundColor: '#198754', borderRadius: 4, barPercentage: 0.65 },
+                            { label: 'Stock-Out', data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Last7DaysChart.Select(c => c.StockOutQty))), backgroundColor: '#2563eb', borderRadius: 4, barPercentage: 0.65 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: { legend: { position: 'top', labels: { boxWidth: 18 } } },
+                        scales: { y: { beginAtZero: true, grid: { color: '#f1f5f9' } }, x: { grid: { display: false } } }
+                    }
+                });
+            };
+            document.body.appendChild(s);
+        })();
+    </script>
+}
